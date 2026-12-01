@@ -56,6 +56,8 @@ func NewClientWithConfig(config *agentrt.Config) (*Client, error) {
 }
 
 func newClientWithConfig(config *agentrt.Config) (*Client, error) {
+	// 让 Debug / LogLevel 真实生效：按配置折算并设置全局日志阈值。
+	agentrt.SetLogLevel(config.EffectiveLogLevel())
 	return &Client{
 		config: config,
 		httpClient: &http.Client{
@@ -137,6 +139,7 @@ func (c *Client) request(ctx context.Context, method, path string, body interfac
 	}
 
 	fullURL := strings.TrimRight(c.config.Endpoint, "/") + utils.BuildURL(path, options.QueryParams)
+	agentrt.Logf(agentrt.LevelDebug, "[HTTP] %s %s 发起请求", method, fullURL)
 
 	var reqBody io.Reader
 	if body != nil {
@@ -182,6 +185,7 @@ func (c *Client) request(ctx context.Context, method, path string, body interfac
 
 		resp, err := c.httpClient.Do(req)
 		if err != nil {
+			agentrt.Logf(agentrt.LevelWarn, "[HTTP] %s %s 第 %d 次尝试失败: %v", method, fullURL, attempt+1, err)
 			lastErr = agentrt.WrapError(agentrt.CodeNetworkError, "请求执行失败", err)
 			if ctx.Err() != nil {
 				return nil, agentrt.WrapError(agentrt.CodeTimeout, "请求被取消", ctx.Err())
@@ -191,6 +195,7 @@ func (c *Client) request(ctx context.Context, method, path string, body interfac
 
 		respBody, readErr := io.ReadAll(io.LimitReader(resp.Body, MaxResponseBodySize))
 		resp.Body.Close()
+		agentrt.Logf(agentrt.LevelDebug, "[HTTP] %s %s -> %d (%d bytes, attempt %d)", method, fullURL, resp.StatusCode, len(respBody), attempt+1)
 
 		if readErr != nil {
 			lastErr = agentrt.WrapError(agentrt.CodeParseError, "读取响应失败", readErr)

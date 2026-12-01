@@ -164,6 +164,16 @@ func NewConfigFromEnv() (*Config, error) {
 	return cfg, nil
 }
 
+// EffectiveLogLevel 把 Debug / LogLevel 折算成实际生效的日志级别：Debug=true
+// 时强制 debug（便于排障）；否则按 LogLevel 字符串解析（默认 info）。客户端
+// 构造时据此设置全局阈值，使配置项真实生效。
+func (c *Config) EffectiveLogLevel() LogLevel {
+	if c.Debug {
+		return LevelDebug
+	}
+	return ParseLogLevel(c.LogLevel)
+}
+
 func (c *Config) Validate() error {
 	if c.Endpoint == "" {
 		return ErrInvalidEndpoint

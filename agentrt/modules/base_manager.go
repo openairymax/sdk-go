@@ -102,11 +102,11 @@ func (bm *BaseManager[T]) BuildListOptions(opts *types.ListOptions) []types.Requ
 }
 
 func (bm *BaseManager[T]) LogOperation(operation string, resourceID string) {
-	agentrt.GetLogger().Printf("[DEBUG] [%s] %s: ID=%s", bm.resourceType, operation, resourceID)
+	agentrt.Logf(agentrt.LevelDebug, "[%s] %s: ID=%s", bm.resourceType, operation, resourceID)
 }
 
 func (bm *BaseManager[T]) LogError(operation string, err error) {
-	agentrt.GetLogger().Printf("[ERROR] [%s] %s failed: %v", bm.resourceType, operation, err)
+	agentrt.Logf(agentrt.LevelError, "[%s] %s failed: %v", bm.resourceType, operation, err)
 }
 
 type TaskConverter struct{}
